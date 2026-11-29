@@ -1,5 +1,4 @@
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class ChessBoard {
     private char[][] board = new char[8][8];
@@ -222,6 +221,16 @@ public class ChessBoard {
         }
 
         return true;
+    }
+
+    //what's on a square: a piece letter (uppercase = white) or '.' if empty
+    public char getPiece(int row, int col) {
+        return board[row][col];
+    }
+
+    //true if it's white's turn to move
+    public boolean isWhiteTurn() {
+        return whiteTurn;
     }
 
     //checks if a piece is white
@@ -447,7 +456,6 @@ public class ChessBoard {
 
     //assumes the move already follows the piece's rules (isValidMove)
     //tries the move, sees if your own king is safe, then always undoes it
-    //(ignores turns so it can be used for either color)
     private boolean isSafeMove(int startRow, int startCol,
                                int endRow, int endCol) {
         char piece = board[startRow][startCol];
@@ -481,39 +489,68 @@ public class ChessBoard {
         return !leavesKingInCheck;
     }
 
-    //checks if the given color has at least one move that doesn't
-    //leave its own king in check (works for either color, ignores turns)
-    public boolean hasLegalMove(boolean white) {
+    //all legal moves for the side to move, as
+    //{startRow, startCol, endRow, endCol, promotion}
+    //promotion is 0 for normal moves, or q/r/b/n when a pawn promotes
+    public List<int[]> getLegalMoves() {
+        List<int[]> moves = new ArrayList<>();
+        collectLegalMoves(moves, false);
+        return moves;
+    }
+
+    //true if the side to move has at least one legal move
+    //(stops at the first one it finds, so it's much faster than getLegalMoves)
+    public boolean hasLegalMove() {
+        List<int[]> moves = new ArrayList<>();
+        collectLegalMoves(moves, true);
+        return !moves.isEmpty();
+    }
+
+    //adds the legal moves for the side to move to the list
+    private void collectLegalMoves(List<int[]> moves, boolean stopAtFirst) {
         for (int startRow = 0; startRow < 8; startRow++) {
             for (int startCol = 0; startCol < 8; startCol++) {
                 char piece = board[startRow][startCol];
 
-                if (piece == '.' || isWhitePiece(piece) != white) {
+                if (piece == '.' || isWhitePiece(piece) != whiteTurn) {
                     continue;
                 }
 
                 for (int endRow = 0; endRow < 8; endRow++) {
                     for (int endCol = 0; endCol < 8; endCol++) {
-                        if (isValidMove(startRow, startCol, endRow, endCol) &&
-                            isSafeMove(startRow, startCol, endRow, endCol)) {
-                            return true;
+                        if (!isLegalMove(startRow, startCol, endRow, endCol)) {
+                            continue;
+                        }
+
+                        //a pawn reaching the last row can become 4 different pieces
+                        if (Character.toLowerCase(piece) == 'p' &&
+                            (endRow == 0 || endRow == 7)) {
+                            for (char promo : new char[] {'q', 'r', 'b', 'n'}) {
+                                moves.add(new int[] {startRow, startCol,
+                                    endRow, endCol, promo});
+                            }
+                        } else {
+                            moves.add(new int[] {startRow, startCol,
+                                endRow, endCol, 0});
+                        }
+
+                        if (stopAtFirst) {
+                            return;
                         }
                     }
                 }
             }
         }
-
-        return false;
     }
 
-    //in check and no way out
-    public boolean isCheckmate(boolean white) {
-        return isKingInCheck(white) && !hasLegalMove(white);
+    //the side to move is in check and has no way out
+    public boolean isCheckmate() {
+        return isKingInCheck(whiteTurn) && !hasLegalMove();
     }
 
-    //not in check, but no legal moves (a draw)
-    public boolean isStalemate(boolean white) {
-        return !isKingInCheck(white) && !hasLegalMove(white);
+    //the side to move is not in check but has no legal moves (a draw)
+    public boolean isStalemate() {
+        return !isKingInCheck(whiteTurn) && !hasLegalMove();
     }
 
     //plays a move for the side to move, returns false if it isn't legal
@@ -682,45 +719,6 @@ public class ChessBoard {
         return lastBestScore;
     }
 
-    //all legal moves for the side to move, as
-    //{startRow, startCol, endRow, endCol, promotion}
-    //promotion is 0 for normal moves, or q/r/b/n when a pawn promotes
-    public List<int[]> getLegalMoves() {
-        List<int[]> moves = new ArrayList<>();
-
-        for (int startRow = 0; startRow < 8; startRow++) {
-            for (int startCol = 0; startCol < 8; startCol++) {
-                char piece = board[startRow][startCol];
-
-                if (piece == '.' || isWhitePiece(piece) != whiteTurn) {
-                    continue;
-                }
-
-                for (int endRow = 0; endRow < 8; endRow++) {
-                    for (int endCol = 0; endCol < 8; endCol++) {
-                        if (!isLegalMove(startRow, startCol, endRow, endCol)) {
-                            continue;
-                        }
-
-                        //a pawn reaching the last row can become 4 different pieces
-                        if (Character.toLowerCase(piece) == 'p' &&
-                            (endRow == 0 || endRow == 7)) {
-                            for (char promo : new char[] {'q', 'r', 'b', 'n'}) {
-                                moves.add(new int[] {startRow, startCol,
-                                    endRow, endCol, promo});
-                            }
-                        } else {
-                            moves.add(new int[] {startRow, startCol,
-                                endRow, endCol, 0});
-                        }
-                    }
-                }
-            }
-        }
-
-        return moves;
-    }
-
     //everything makeMove changes, so undoMove can put it all back
     private static class Undo {
         char movedPiece;      //the piece before moving (a pawn if it promoted)
@@ -863,7 +861,7 @@ public class ChessBoard {
         boolean white = whiteTurn;
 
         //no legal moves means the game is over for the side to move
-        if (!hasLegalMove(white)) {
+        if (!hasLegalMove()) {
             if (isKingInCheck(white)) {
                 //checkmate, a bigger depth left means it was found sooner
                 int mate = MATE_SCORE + depth;
