@@ -3,7 +3,7 @@
 ## Project Goal
 The goal of this project is to develop a Java-based chess analyzer that evaluates chess positions and recommends the best possible move(s) using search algorithms.
 
-## MVP
+## MVP - DONE
 - Set up the Java project and create a basic chessboard using a 2D array.
 - Implement all chess pieces and their legal movement rules.
 - Add turn tracking, capturing, and check/checkmate detection.
@@ -14,7 +14,7 @@ The goal of this project is to develop a Java-based chess analyzer that evaluate
   
 ## Future Plans
 - Increase the search depth to 2-6 turns or more.
-- Add a graphical chessboard using JavaFX.
+- Add a graphical chessboard using JavaFX. - ADDED
 
 ## Technologies
 - Java
