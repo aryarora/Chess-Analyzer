@@ -1,5 +1,12 @@
 # Chess Analyzer
 
+## Build & Run
+1. Clone the repo
+2. cd Chess-Analyzer
+3. git checkout main
+4. javac -d out src/*.java
+5. java -cp out Main (starting pos) OR java -cp out Main <FEN> (FEN pos)
+
 ## Project Goal
 The goal of this project is to develop a Java-based chess analyzer that evaluates chess positions and recommends the best possible move(s) using search algorithms.
 
