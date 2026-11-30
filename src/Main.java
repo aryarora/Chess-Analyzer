@@ -1,11 +1,15 @@
 public class Main {
+    //java Main will analyze the starting pos
+    // java Main <FEN> will analyze the position based off the FEN given (quotes around FEN aren't needed)
     public static void main(String[] args) {
         ChessBoard b = new ChessBoard();
+        if (args.length > 0) {
+            b.loadFEN(String.join(" ", args));
+        }
         int[] move = b.findBestMove();
-        System.out.println(ChessBoard.moveToString(move) + "  score: " + b.getLastBestScore());
-
-        // mate in one: white to move, Qh5xf7 is checkmate
-        b.loadFEN("r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w");
-        System.out.println(ChessBoard.moveToString(b.findBestMove()));  // expect h5f7
+        System.out.println("Best move: " + ChessBoard.moveToString(move)
+            + "  score: " + b.getLastBestScore());
+        //opens the window with the board and an arrow for the best move
+        GameBoard.show(b);
     }
 }
